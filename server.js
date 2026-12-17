@@ -1,16 +1,39 @@
-import dotenv from "dotenv";
-import app from "./src/app.js";
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { supabase } from "./supabaseClient.js";
 
-dotenv.config();
+const app = express();
 
-const PORT = process.env.PORT || 5000;
+app.use(cors());
+app.use(express.json());
 
-// Jalankan app.listen hanya saat berjalan di lokal (bukan di environment Vercel)
+app.get("/", (req, res) => {
+  res.json({
+    status: "OK",
+    service: "FoodDrone Backend API",
+  });
+});
+
+// Endpoint tes koneksi query ke database Supabase
+app.get("/api/health-db", async (req, res) => {
+  const { data, error } = await supabase
+    .from("fleet_drones") // ganti dengan salah satu nama tabel di database Anda
+    .select("id")
+    .limit(1);
+
+  if (error) {
+    return res.status(500).json({ status: "ERROR", message: error.message });
+  }
+
+  res.json({ status: "CONNECTED", sampleData: data });
+});
+
 if (process.env.NODE_ENV !== "production") {
-  app.listen(PORT, "0.0.0.0", () => {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
     console.log(`Server lokal berjalan di http://localhost:${PORT}`);
   });
 }
 
-// Wajib di-export agar Vercel bisa mengeksekusinya sebagai Serverless Function
 export default app;
